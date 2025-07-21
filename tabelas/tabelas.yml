@@ -1,10 +1,15 @@
 - prefixo: Co
   nome: Complexos
   folha: Co-Complexos
-  descricao: Complexos - tipo de conjuntos de edifícios (fictício)
+  descricao: Complexos - conjuntos de edifícios, como campus ou parque (fictício)
   ordem: 1
 - prefixo: SL
   nome: Espaços/ locais
   folha: SL-Espaços&Locais
-  descricao: Espaços e Locais - tipo de espaço ou local (fictício)
+  descricao: Espaços e locais - tipo de espaço ou local (fictício)
   ordem: 2
+- prefixo: Pr
+  nome: Produtos
+  folha: Pr-Produtos
+  descricao: Produtos - bens fabricados ou naturais (fictício)
+  ordem: 3
