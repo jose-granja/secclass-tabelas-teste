@@ -1,0 +1,30 @@
+{
+ "tipo": "revisao",
+ "itens": [
+  {
+   "tipo": "titulo",
+   "codigo": "Pr_15_31_04_03",
+   "para": "Tijolos cerâmicos maciços",
+   "de": "Tijolos cerâmicos maciços ",
+   "titulo_en": null,
+   "origem": null,
+   "autor": "",
+   "autor_id": null,
+   "fonte": "Revisão linguística v2.0 (assistida por IA)",
+   "tipo_problema": "Formatação (espaços/caracteres)",
+   "prioridade": "Baixa",
+   "racional": "Espaço no fim do título.",
+   "estado": "proposta",
+   "motivo": "",
+   "decidido_por": "",
+   "para_original": null
+  }
+ ],
+ "issue": null,
+ "pr_origem": null,
+ "lote": 2,
+ "total_lotes": 11,
+ "tabelas_novas": [],
+ "versao": null,
+ "notas": ""
+}

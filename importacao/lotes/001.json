@@ -1,0 +1,30 @@
+{
+ "tipo": "revisao",
+ "itens": [
+  {
+   "tipo": "titulo",
+   "codigo": "SL_20_10_30",
+   "para": "Balcões de atendimento ao público",
+   "de": "Balcões de atendimento",
+   "titulo_en": null,
+   "origem": null,
+   "autor": "",
+   "autor_id": null,
+   "fonte": "Revisão linguística v2.0 (assistida por IA)",
+   "tipo_problema": "Brasileirismo",
+   "prioridade": "Baixa",
+   "racional": "Uniformização com o restante vocabulário.",
+   "estado": "proposta",
+   "motivo": "",
+   "decidido_por": "",
+   "para_original": null
+  }
+ ],
+ "issue": null,
+ "pr_origem": null,
+ "lote": 1,
+ "total_lotes": 11,
+ "tabelas_novas": [],
+ "versao": null,
+ "notas": ""
+}

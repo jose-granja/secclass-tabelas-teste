@@ -1,0 +1,32 @@
+name: Alterar título em português
+description: Sugerir a correção do título em português de um código existente.
+labels: ["sugestão", "sugestão:título"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Obrigado por ajudar a melhorar as tabelas SECClasS.
+        Para encontrar o código, pesquise em https://secclass.pt/search e copie-o tal como aparece (por exemplo `Pr_20_85_12`).
+        Cada sugestão trata de um único código.
+  - type: input
+    id: codigo
+    attributes:
+      label: Código
+      description: O código cujo título quer alterar.
+      placeholder: Pr_20_85_12
+    validations:
+      required: true
+  - type: input
+    id: titulo
+    attributes:
+      label: Novo título em português
+      description: O título tal como deve ficar, em português europeu.
+    validations:
+      required: true
+  - type: textarea
+    id: justificacao
+    attributes:
+      label: Justificação
+      description: Explique, se quiser, porque é que o título deve mudar.
+    validations:
+      required: false

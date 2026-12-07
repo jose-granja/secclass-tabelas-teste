@@ -1,0 +1,30 @@
+{
+ "tipo": "revisao",
+ "itens": [
+  {
+   "tipo": "titulo",
+   "codigo": "Co_20_10",
+   "para": "Complexos educativos",
+   "de": "Complexos de ensino",
+   "titulo_en": null,
+   "origem": null,
+   "autor": "",
+   "autor_id": null,
+   "fonte": "Revisão linguística v2.0 (assistida por IA)",
+   "tipo_problema": "Tradução incorreta ou imprecisa",
+   "prioridade": "Alta",
+   "racional": "Education designa o setor, não apenas o ensino.",
+   "estado": "proposta",
+   "motivo": "",
+   "decidido_por": "",
+   "para_original": null
+  }
+ ],
+ "issue": null,
+ "pr_origem": null,
+ "lote": 4,
+ "total_lotes": 11,
+ "tabelas_novas": [],
+ "versao": null,
+ "notas": ""
+}

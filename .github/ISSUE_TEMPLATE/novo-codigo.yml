@@ -1,0 +1,49 @@
+name: Propor novo código
+description: Propor um código novo, com títulos em português e em inglês.
+labels: ["sugestão", "sugestão:novo-código"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Obrigado por ajudar a melhorar as tabelas SECClasS.
+        Antes de propor, pesquise em https://secclass.pt/search para confirmar que o código ainda não existe e que o código pai já existe (por exemplo, para propor `Pr_20_85_13` o código `Pr_20_85` tem de existir).
+        Cada sugestão trata de um único código.
+  - type: input
+    id: codigo
+    attributes:
+      label: Código
+      description: O código novo, com o prefixo da tabela e grupos de dois dígitos.
+      placeholder: Pr_20_85_13
+    validations:
+      required: true
+  - type: input
+    id: titulo-pt
+    attributes:
+      label: Título em português
+      description: O título em português europeu.
+    validations:
+      required: true
+  - type: input
+    id: titulo-en
+    attributes:
+      label: Título em inglês
+      description: O título em inglês.
+    validations:
+      required: true
+  - type: dropdown
+    id: origem
+    attributes:
+      label: Origem
+      description: Indique se o código vem da Uniclass ou é um termo nacional.
+      options:
+        - Código oficial Uniclass
+        - Termo nacional SECClasS
+    validations:
+      required: true
+  - type: textarea
+    id: justificacao
+    attributes:
+      label: Justificação
+      description: Explique, se quiser, porque é que o código deve ser acrescentado.
+    validations:
+      required: false

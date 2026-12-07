@@ -1,0 +1,82 @@
+# Verificação das pull requests feitas por pessoas para `main` (também a partir de forks): o resultado
+# é o estado `validar` do commit da cabeça da PR, publicado pelo próprio `secclass.validar`.
+#
+# Porquê `pull_request_target` (não mudar para `pull_request`!):
+#   Com `pull_request`, o GitHub corre o workflow tal como está na própria PR: uma PR que alterasse
+#   este ficheiro (por exemplo, para correr só `true`) controlaria a sua própria verificação.
+#   Com `pull_request_target` e `branches: [main]`, o workflow das PRs para `main` vem sempre de
+#   `main` (sem o filtro, uma PR para outro ramo correria a cópia, talvez antiga, desse ramo). É
+#   seguro aqui porque nada da PR é executado: os scripts e as dependências vêm de `main` (pasta
+#   base/), e a PR é obtida só como dados (pasta pr/), lida apenas como objetos git (`git show`,
+#   `git diff`), nunca instalada, importada ou executada. O token só pode ler o conteúdo e pôr
+#   estados, e nenhuma das cópias o guarda.
+#
+# Why `pull_request_target` (do not switch back to `pull_request`!): with `pull_request` a PR could edit
+# this file and control its own check. Here the workflow for PRs into `main` always comes from `main`,
+# and the PR is only read as git objects (data in pr/), never executed, sourced or installed.
+#
+# Porquê um estado e não a verificação do trabalho: a verificação de um `pull_request_target` fica no
+# commit de `main`, não no da PR. Por isso o trabalho chama-se `verificar` (para não aparecer um
+# segundo `validar`) e o contexto exigido em `main` é o estado `validar`.
+#
+# Um estado é de um commit, não de uma PR. O `secclass.validar` só o publica se:
+#   - a cópia da PR estiver mesmo no commit do evento (SHA_PR); se entretanto houve outro push, não
+#     publica nada (a execução do commit novo publica o seu), e assim cada estado é o veredicto do
+#     próprio commit;
+#   - o commit não for a ponta de um ramo do bot (sugestao/, revisao/, versao/): o estado desses é
+#     posto pelo bot, e uma PR de fora com o mesmo commit fica sem estado (bloqueada).
+# O `if` do trabalho evita ainda correr nas próprias PRs do bot (as criadas pelo bot com o
+# GITHUB_TOKEN nem sequer disparam este workflow).
+name: Validação
+
+on:
+  pull_request_target:
+    types: [opened, synchronize, reopened, labeled, unlabeled]
+    branches: [main]
+
+permissions:
+  contents: read
+  statuses: write
+
+jobs:
+  verificar:
+    name: verificar
+    if: github.event.pull_request.user.login != 'github-actions[bot]' || github.event.pull_request.head.repo.full_name != github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Obter os scripts (main)
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          path: base
+          persist-credentials: false
+
+      # A cabeça da PR pelo número (também para forks e para PRs em conflito com `main`), com todo o
+      # histórico, para `origin/main` ser a `main` deste repositório. O validador compara com
+      # `merge-base(origin/main, HEAD)`, por isso vê exatamente a alteração da PR.
+      - name: Obter a pull request (só como dados)
+        uses: actions/checkout@v4
+        with:
+          ref: refs/pull/${{ github.event.pull_request.number }}/head
+          path: pr
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Instalar as dependências (de main)
+        run: pip install -r base/requirements.txt
+
+      # Se puder publicar (ver acima): `pending` e depois `success` ou `failure` (com o primeiro erro)
+      # no commit SHA_PR; se a validação rebentar, `failure`. Com o rótulo `estrutural` (só os administradores põem rótulos),
+      # as regras das sugestões não se aplicam, mas a integridade dos ficheiros sim. ESTRUTURAL é uma
+      # de duas constantes, nunca texto vindo da pull request.
+      - name: Validar e publicar o estado `validar`
+        env:
+          ESTRUTURAL: ${{ contains(github.event.pull_request.labels.*.name, 'estrutural') && '--estrutural' || '' }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SHA_PR: ${{ github.event.pull_request.head.sha }}
+        run: PYTHONPATH=base/scripts python -m secclass.validar --repo pr --base origin/main --head HEAD --publicar-estado $ESTRUTURAL

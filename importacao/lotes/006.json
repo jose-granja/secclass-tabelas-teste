@@ -1,0 +1,30 @@
+{
+ "tipo": "revisao",
+ "itens": [
+  {
+   "tipo": "titulo",
+   "codigo": "Pr_20_85",
+   "para": "Produtos de painéis de derivados de madeira",
+   "de": "Produtos de painéis de madeira",
+   "titulo_en": null,
+   "origem": null,
+   "autor": "",
+   "autor_id": null,
+   "fonte": "Revisão linguística v2.0 (assistida por IA)",
+   "tipo_problema": "Desatualizado face ao Uniclass 2026-10",
+   "prioridade": "Média",
+   "racional": "O título inglês foi alterado no Uniclass 2026-10.",
+   "estado": "proposta",
+   "motivo": "",
+   "decidido_por": "",
+   "para_original": null
+  }
+ ],
+ "issue": null,
+ "pr_origem": null,
+ "lote": 6,
+ "total_lotes": 11,
+ "tabelas_novas": [],
+ "versao": null,
+ "notas": ""
+}

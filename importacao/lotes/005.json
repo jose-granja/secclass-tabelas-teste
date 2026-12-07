@@ -1,0 +1,30 @@
+{
+ "tipo": "revisao",
+ "itens": [
+  {
+   "tipo": "titulo",
+   "codigo": "Co_20_60_99",
+   "para": "Complexos de pavilhões desportivos",
+   "de": "Complexos de pavilhões municipais",
+   "titulo_en": null,
+   "origem": null,
+   "autor": "",
+   "autor_id": null,
+   "fonte": "Revisão linguística v2.0 (assistida por IA)",
+   "tipo_problema": "Termo não corrente em Portugal",
+   "prioridade": "Média",
+   "racional": "Termo corrente: pavilhão desportivo.",
+   "estado": "proposta",
+   "motivo": "",
+   "decidido_por": "",
+   "para_original": null
+  }
+ ],
+ "issue": null,
+ "pr_origem": null,
+ "lote": 5,
+ "total_lotes": 11,
+ "tabelas_novas": [],
+ "versao": null,
+ "notas": ""
+}

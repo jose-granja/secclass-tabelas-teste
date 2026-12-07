@@ -1,0 +1,30 @@
+{
+ "tipo": "revisao",
+ "itens": [
+  {
+   "tipo": "novo",
+   "codigo": "Pr_15_31_04_04",
+   "para": "Blocos cerâmicos furados",
+   "de": null,
+   "titulo_en": "Hollow clay blocks",
+   "origem": "uniclass",
+   "autor": "",
+   "autor_id": null,
+   "fonte": "Revisão linguística v2.0 (assistida por IA)",
+   "tipo_problema": "Novo código Uniclass 2026-10",
+   "prioridade": "",
+   "racional": "",
+   "estado": "proposta",
+   "motivo": "",
+   "decidido_por": "",
+   "para_original": null
+  }
+ ],
+ "issue": null,
+ "pr_origem": null,
+ "lote": 7,
+ "total_lotes": 11,
+ "tabelas_novas": [],
+ "versao": null,
+ "notas": ""
+}
