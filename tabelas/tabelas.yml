@@ -13,3 +13,13 @@
   folha: Pr-Produtos
   descricao: Produtos - bens fabricados ou naturais (fictício)
   ordem: 3
+- prefixo: PC
+  nome: Propriedades e características
+  folha: PC-Propriedades
+  descricao: Propriedades e características
+  ordem: 14
+- prefixo: RK
+  nome: Risco
+  folha: RK-Risco
+  descricao: Risco
+  ordem: 15
