@@ -145,6 +145,14 @@ def test_guias_em_portugues_com_o_essencial():
     assert "UTF-8 sem BOM" in contribuir and "5 grupos" in contribuir.replace("cinco", "5")
 
 
+def test_contribuir_explica_os_botoes_do_site():
+    contribuir = (RAIZ / "CONTRIBUIR.md").read_text(encoding="utf-8")
+    # os formulários do site vêm começados, não prontos: o título atual substitui-se, o código completa-se
+    assert "só falta confirmar e enviar" not in contribuir
+    for parte in ("«Sugerir novo título»", "título atual", "«Propor subcódigo»", "`_`", "«About»"):
+        assert parte in contribuir, parte
+
+
 def test_admin_avisos_da_revisao_final():
     admin = (RAIZ / "ADMIN.md").read_text(encoding="utf-8")
     for parte in ("2000 minutos", "60 dias", "Enable workflow",  # minutos das Actions e workflows agendados

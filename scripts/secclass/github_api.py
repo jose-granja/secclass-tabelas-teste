@@ -189,3 +189,8 @@ class GitHub:
 
     def publicar_release(self, release_id: int) -> None:
         self._json("PATCH", f"/repos/{self.repo}/releases/{release_id}", json={"draft": False})
+
+    # ---- workflows ----
+    def despachar_workflow(self, ficheiro: str, ref: str = "main") -> None:
+        """Pede a execução de um workflow com `workflow_dispatch` (a resposta é `204 No Content`)."""
+        self._json("POST", f"/repos/{self.repo}/actions/workflows/{ficheiro}/dispatches", json={"ref": ref})

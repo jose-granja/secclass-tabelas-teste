@@ -2,11 +2,11 @@
 
 Uso: `python -m secclass.e2e <dono/repositório> [--dry-run] [--outra-conta VARIÁVEL] [--versao 2.1]`
 
-Corre as verificações do §9 (3, 5, 6 e 7) da especificação num repositório **público de teste**, montado com
+Corre as verificações do §9 (3, 5, 6 e 7) da especificação, e a do site (a 10), num repositório **público de teste**, montado com
 `python -m secclass.montar <pasta> --ficticio` e configurado com `configurar_github.sh` e `proteger_main.sh`.
 Cria issues, comenta, faz Merge de pull requests e publica uma versão: por isso recusa um repositório sem os
-dados fictícios. Cada verificação imprime `OK` ou `FALHOU` com o motivo; cada espera tem um limite de 5 minutos;
-a saída é 1 se alguma verificação falhar.
+dados fictícios. Cada verificação imprime `OK` ou `FALHOU` com o motivo; cada espera tem um limite de 5 minutos
+(10 na verificação 10, porque o GitHub Pages demora a publicar); a saída é 1 se alguma verificação falhar.
 
 Todos os comandos `gh` passam por um só executor (`Gh`, que chama `correr_gh`); os testes substituem-no.
 """
@@ -15,6 +15,7 @@ from __future__ import annotations
 import argparse
 import base64
 import csv
+import http.client
 import io
 import json
 import os
@@ -23,6 +24,8 @@ import subprocess
 import sys
 import time
 import traceback
+import urllib.request
+from urllib.error import URLError
 from dataclasses import dataclass, replace
 from datetime import date, datetime, timezone
 from itertools import combinations
@@ -173,12 +176,15 @@ class Esperas:
     dormir: Callable[[float], None] = time.sleep
     relogio: Callable[[], float] = time.monotonic
 
-    def ate(self, descricao: str, condicao: Callable[[], T | None]) -> T:
+    def ate(self, descricao: str, condicao: Callable[[], T | None], limite: float | None = None) -> T:
         """Repete `condicao()` até devolver um valor verdadeiro; ao fim do limite, falha com `descricao`.
+
+        `limite` substitui o limite de `Esperas` só nesta espera.
 
         Um erro do `gh` (uma falha passageira da API) não decide: repete-se, e o último fica na mensagem.
         """
-        fim = self.relogio() + self.limite
+        limite = self.limite if limite is None else limite
+        fim = self.relogio() + limite
         while True:
             erro = None
             try:
@@ -188,7 +194,7 @@ class Esperas:
             if valor:
                 return valor
             if self.relogio() >= fim:
-                raise Falha(f"{descricao} ao fim de {self.limite / 60:g} min"
+                raise Falha(f"{descricao} ao fim de {limite / 60:g} min"
                             + (f" (último erro: {erro})" if erro else ""))
             self.dormir(self.intervalo)
 
@@ -357,19 +363,27 @@ def _aceites(r: Registo) -> list[tuple[str, str, str]]:
     return [(i.codigo, i.autor or i.fonte or SEM_ATRIBUICAO, i.para) for i in _ativos(r)]
 
 
+def ler_url(url: str) -> bytes:
+    """O corpo de uma página do site (os testes substituem-no)."""
+    with urllib.request.urlopen(url, timeout=30) as resposta:
+        return resposta.read()
+
+
 # ---- sessão: o repositório de teste visto pelo gh ----------------------------------------------------
 
 class Sessao:
-    def __init__(self, gh: Gh, admin: str, versao: str, esperas: Esperas, outra: Gh | None = None):
+    def __init__(self, gh: Gh, admin: str, versao: str, esperas: Esperas, outra: Gh | None = None,
+                 ler_url: Callable[[str], bytes] = ler_url):
         self.gh, self.admin, self.versao, self.esperas, self.outra = gh, admin, versao, esperas, outra
+        self.ler_url = ler_url
         self.repo = gh.repo
         self.partilhado: dict = {}  # o que uma verificação deixa para as seguintes
 
     def passo(self, texto: str) -> None:
         print(f"      · {texto}", flush=True)
 
-    def esperar(self, descricao: str, condicao: Callable[[], T | None]) -> T:
-        return self.esperas.ate(descricao, condicao)
+    def esperar(self, descricao: str, condicao: Callable[[], T | None], limite: float | None = None) -> T:
+        return self.esperas.ate(descricao, condicao, limite)
 
     # ---- dados, PRs, issues ----
     def dados(self, ref: str = "main") -> Dados:
@@ -1123,6 +1137,53 @@ def v9_pr_de_fork(s: Sessao) -> str:
     return f"PR #{n} de {login} (com o `validar` verde do workflow) convertida na PR do bot #{m} e fechada; {invalida}"
 
 
+LIMITE_SITE = 600.0  # o Pages demora a publicar: 10 minutos, não os 5 do costume
+
+
+def _json_do_site(s: Sessao, url: str) -> dict | None:
+    """O JSON de `url` com uma consulta que evita a cache; `None` se o site ainda não responde ou não é JSON."""
+    try:
+        valor = json.loads(s.ler_url(f"{url}?t={int(time.time())}"))
+    # HTTPError é um URLError; o JSON estragado é um ValueError; uma resposta cortada a meio (o Pages a
+    # publicar) é um HTTPException, como o IncompleteRead: em todos, volta a tentar-se
+    except (OSError, URLError, ValueError, http.client.HTTPException):
+        return None
+    return valor if isinstance(valor, dict) else None
+
+
+def v10_site(s: Sessao) -> str:
+    v, tag = s.versao, f"v{s.versao}"
+    if s.gh.api(f"repos/{s.repo}/git/ref/tags/{tag}", ok404=True) is None:
+        raise Falha(f"a tag {tag} não existe: esta verificação precisa da 8")
+    pages = s.gh.api(f"repos/{s.repo}/pages", ok404=True)
+    if pages is None:
+        raise Falha("o GitHub Pages não está ativo: corra o configurar_github.sh com «public»")
+    release = s.gh.api(f"repos/{s.repo}/releases/tags/{tag}")
+
+    def concluida() -> dict | None:
+        execucoes = s.gh.api(f"repos/{s.repo}/actions/workflows/site.yml/runs"
+                             "?event=workflow_dispatch&per_page=20")["workflow_runs"]
+        desta = [r for r in execucoes if r["created_at"] >= release["created_at"]]  # ISO em UTC: a ordem é a do tempo
+        if not desta:
+            return None
+        run = max(desta, key=lambda r: r["created_at"])
+        if run["status"] != "completed":
+            return None
+        if run["conclusion"] != "success":
+            raise Falha(f"a execução do site.yml terminou com «{run['conclusion']}»: {run['html_url']}")
+        return run
+
+    run = s.esperar(f"depois da publicação da {tag}, o bot não pediu (ou não concluiu) a reconstrução do site",
+                    concluida, limite=LIMITE_SITE)
+    base = pages["html_url"].rstrip("/") + "/"
+    s.esperar(f"o site não serve a versão {v} no manifesto",
+              lambda: (_json_do_site(s, base + "dados/manifesto.json") or {}).get("atual") == v, limite=LIMITE_SITE)
+    termos = (_json_do_site(s, f"{base}dados/{v}.json") or {}).get("termos")
+    if not termos:
+        raise Falha(f"o ficheiro dados/{v}.json do site não tem termos")
+    return f"execução {run['html_url']} concluída; o site serve a versão {v} com {len(termos)} termos"
+
+
 def verificacoes(versao: str) -> list[tuple[str, Callable[[Sessao], str]]]:
     return [
         ("Sugestão «alterar título» válida: PR do bot com uma linha alterada e `validar` verde (o `verificar` do "
@@ -1143,6 +1204,8 @@ def verificacoes(versao: str) -> list[tuple[str, Callable[[Sessao], str]]]:
          v8_publicar),
         ("PR feita à mão a partir de um fork (--outra-conta): a válida é convertida numa sugestão do bot; a inválida "
          "recebe a explicação em português", v9_pr_de_fork),
+        (f"Site: depois da versão {versao}, o bot pede a reconstrução e o site serve os dados da nova versão",
+         v10_site),
     ]
 
 

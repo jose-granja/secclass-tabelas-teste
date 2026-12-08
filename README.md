@@ -2,6 +2,10 @@
 
 O SECClasS é a tradução para português europeu do [Uniclass 2015](https://www.thenbs.com/our-tools/uniclass), o sistema de classificação da construção. Este repositório guarda as tabelas (um ficheiro CSV por tabela, em `tabelas/`), o histórico das versões e as ferramentas que tratam das sugestões da comunidade.
 
+## Consultar as tabelas
+
+Para pesquisar códigos, ver as tabelas de cada versão e as diferenças entre versões, use o site de consulta: a ligação está no campo «About» deste repositório (à direita, no topo da página). O site só é construído e publicado enquanto o repositório for público.
+
 ## Como sugerir uma melhoria
 
 Não precisa de saber usar o GitHub além de ter uma conta. Escolha um formulário e preencha-o:

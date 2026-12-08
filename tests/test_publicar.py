@@ -400,6 +400,50 @@ def escritas_release(ctx):
     return [c for c in ctx.gh.chamadas if c[0] in ESCRITAS_RELEASE]
 
 
+def test_despachar_workflow_usa_o_endpoint_e_aceita_204():
+    from secclass.github_api import GitHub
+
+    pedidos = []
+
+    class Resposta:
+        status_code, headers, content = 204, {}, b""
+
+    gh = GitHub("t", "dono/secclass")
+    gh._sessao.request = lambda metodo, url, **kw: pedidos.append((metodo, url, kw["json"])) or Resposta()
+
+    assert gh.despachar_workflow("site.yml") is None
+    assert pedidos == [("POST", "https://api.github.com/repos/dono/secclass/actions/workflows/site.yml/dispatches",
+                        {"ref": "main"})]
+
+
+def test_lancar_pede_reconstrucao_do_site(ctx, tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    etiquetar(ctx)
+    lancar_versao(ctx)
+
+    lancar_se_necessario(ctx)
+
+    [release] = ctx.gh.releases
+    assert release["draft"] is False
+    nomes_chamadas = [c[0] for c in ctx.gh.chamadas]
+    assert [c[1] for c in ctx.gh.chamadas if c[0] == "despachar_workflow"] == [("site.yml", "main")]
+    assert nomes_chamadas.index("despachar_workflow") > nomes_chamadas.index("publicar_release")
+
+
+def test_lancar_continua_se_o_despacho_falhar(ctx, tmp_path, monkeypatch, capsys):
+    monkeypatch.chdir(tmp_path)
+    etiquetar(ctx)
+    lancar_versao(ctx)
+    ctx.gh.falha_despacho = RuntimeError("403 Resource not accessible")
+
+    lancar_se_necessario(ctx)  # não levanta
+
+    [release] = ctx.gh.releases
+    assert (release["tag_name"], release["draft"]) == ("v2.1", False)
+    assert ("Aviso: não foi possível pedir a reconstrução do site: 403 Resource not accessible"
+            in capsys.readouterr().out)
+
+
 def test_lancar_nao_repete_se_tag_existe(ctx, tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
     etiquetar(ctx)

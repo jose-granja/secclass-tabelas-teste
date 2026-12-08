@@ -25,6 +25,7 @@ GH_FALSO = f"""#!/usr/bin/env bash
 # gh falso: regista a chamada e imita o que o gh verdadeiro faria no git local
 {{ printf '%s{SEP}' "$@"; printf '\\n'; }} >> "$GH_REGISTO"
 case "$1 $2" in
+  "api repos/"*"/pages") [ -n "${{GH_PAGES_EXISTE:-}}" ] ;;
   "repo view") [ -n "${{GH_REPO_EXISTE:-}}" ] ;;
   "release view") [ -n "${{GH_RELEASES_EXISTEM:-}}" ] ;;
   "repo create")
@@ -69,7 +70,7 @@ def gh(tmp_path):
         def correr(self, cwd: Path, *args: str, **amb: str) -> subprocess.CompletedProcess:
             env = {**os.environ, "PATH": f"{bin_}{os.pathsep}{os.environ['PATH']}", "GH_REGISTO": str(registo),
                    "GH_ORIGEM": str(origem), "GH_PROIBIDA": str(RAIZ.resolve()), "PYTHON": sys.executable}
-            for k in ("GH_REPO_EXISTE", "GH_RELEASES_EXISTEM", "PYTHONPATH"):
+            for k in ("GH_REPO_EXISTE", "GH_RELEASES_EXISTEM", "GH_PAGES_EXISTE", "PYTHONPATH"):
                 env.pop(k, None)
             env.update(amb)
             return subprocess.run(["bash", str(SCRIPT), *args], cwd=cwd, env=env, capture_output=True, text=True)
@@ -88,8 +89,9 @@ def git(cwd: Path, *args: str) -> str:
     return subprocess.run(["git", *args], cwd=cwd, check=True, capture_output=True, text=True).stdout
 
 
-def esperadas(pasta: Path, visibilidade: str, existe: bool = False) -> list[list[str]]:
-    """As chamadas ao `gh`, pela ordem, de uma execução completa (`existe`: repositório e releases já criados)."""
+def esperadas(pasta: Path, visibilidade: str, existe: bool = False, pages: bool = False) -> list[list[str]]:
+    """As chamadas ao `gh`, pela ordem, de uma execução completa (`existe`: repositório e releases já criados;
+    `pages`: o site já estava ativo, por isso não é pedido de novo). Privado: nenhuma chamada às Pages."""
     criar = [["repo", "create", REPO, f"--{visibilidade}", "--source", str(pasta.resolve()), "--remote", "origin",
               "--push"]]
     releases = []
@@ -98,6 +100,12 @@ def esperadas(pasta: Path, visibilidade: str, existe: bool = False) -> list[list
         if not existe:
             releases.append(["release", "create", tag, ficheiro, "--repo", REPO, "--verify-tag", "--title",
                              f"SECClasS {tag}", "-F", f"historico/notas-{tag}.md"])
+    site = [] if visibilidade == "private" else [
+        ["api", f"repos/{REPO}/pages"],
+        *([] if pages else [["api", "-X", "POST", f"repos/{REPO}/pages", "-f", "build_type=workflow"]]),
+        ["repo", "edit", REPO, "--homepage", "https://dono.github.io/secclass-teste/"],
+        ["workflow", "run", "site.yml", "--repo", REPO],
+    ]
     return [
         ["auth", "status"],
         ["repo", "view", REPO],
@@ -108,6 +116,7 @@ def esperadas(pasta: Path, visibilidade: str, existe: bool = False) -> list[list
          "-F", "can_approve_pull_request_reviews=true"],
         *(["label", "create", r, "--repo", REPO, "--force"] for r in rotulos(pasta)),
         *releases,
+        *site,
     ]
 
 
@@ -233,6 +242,62 @@ def test_volta_a_correr_sem_recriar_o_repositorio_nem_as_releases(gh, pasta):
     assert r.returncode == 0, r.stderr
     assert gh.chamadas() == esperadas(pasta, "private", existe=True)
     assert "já existe" in r.stdout
+
+
+def test_volta_a_correr_com_o_site_ativo_nao_o_pede_de_novo(gh, pasta):
+    r = gh.correr(pasta, REPO, "public", GH_PAGES_EXISTE="1")
+
+    assert r.returncode == 0, r.stderr
+    assert gh.chamadas() == esperadas(pasta, "public", pages=True)
+    assert "já está ativo" in r.stdout
+
+
+def test_privado_nao_toca_nas_pages_e_explica(gh, pasta):
+    r = gh.correr(pasta, REPO, "private")
+
+    assert r.returncode == 0, r.stderr
+    chamadas = gh.chamadas()
+    assert chamadas == esperadas(pasta, "private")
+    assert not any("pages" in " ".join(c) or "--homepage" in c or c[:2] == ["workflow", "run"] for c in chamadas)
+    assert "O site de consulta fica desligado enquanto o repositório for privado" in r.stdout
+
+
+def test_publico_diz_o_endereco_do_site(gh, pasta):
+    r = gh.correr(pasta, "Dono/Secclass-Teste", "public")
+
+    assert r.returncode == 0, r.stderr
+    assert "https://dono.github.io/Secclass-Teste/" in r.stdout  # só o dono vai em minúsculas
+
+
+def test_admin_explica_o_site():
+    admin = (RAIZ / "ADMIN.md").read_text(encoding="utf-8")
+    for parte in ("Site de consulta", "build_type=workflow", "--homepage", "gh workflow run site.yml",
+                  "60 pedidos", "python -m http.server --bind 127.0.0.1 -d _site", "http://127.0.0.1:8000/"):
+        assert parte in admin, parte
+
+
+def test_pre_visualizacao_do_site_so_no_proprio_computador():
+    # sem --bind, o http.server ouve em todas as interfaces e mostra as tabelas reais à rede local
+    for guia in ("ADMIN.md", "README.md", "CONTRIBUIR.md"):
+        texto = (RAIZ / guia).read_text(encoding="utf-8")
+        for linha in texto.splitlines():
+            if "http.server" in linha:
+                assert "--bind 127.0.0.1" in linha, f"{guia}: {linha}"
+        assert "localhost:8000" not in texto, guia
+    # o montar copia o .gitignore: um `git add -A` depois de pré-visualizar não junta o site gerado
+    assert "_site/" in (RAIZ / ".gitignore").read_text(encoding="utf-8").splitlines()
+
+
+def test_admin_explica_como_tirar_o_site_e_a_falha_antes_das_pages():
+    admin = (RAIZ / "ADMIN.md").read_text(encoding="utf-8")
+    site = admin.split("## Site de consulta", 1)[1].split("\n## ", 1)[0]
+    # tornar privado para as construções novas, mas a última publicação fica no ar até se apagar
+    assert "gh api -X DELETE repos/<dono/repositório>/pages" in site
+    # no repositório público, o «Site» falha no `publicar` até as Pages estarem ligadas
+    assert "`publicar`" in site and "build_type=workflow" in site
+    for guia in ("ADMIN.md", "README.md"):
+        texto = (RAIZ / guia).read_text(encoding="utf-8")
+        assert "o site não existe" not in texto and "O site só existe" not in texto, guia
 
 
 def test_repositorio_existente_sem_remoto_origin_e_recusado(gh, pasta):

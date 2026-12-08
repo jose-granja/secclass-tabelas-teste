@@ -114,6 +114,24 @@ criar_release() {  # <etiqueta> <ficheiro> <título> <notas>
 criar_release v1.0 "fontes/Tabelas SECClasS v1.0.xlsx" "SECClasS v1.0" historico/notas-v1.0.md
 criar_release v2.0 "fontes/Tabelas.SECClasS.V2.0.xlsx" "SECClasS v2.0" historico/notas-v2.0.md
 
+# ---- 4. o site de consulta (GitHub Pages): nunca com o repositório privado ----
+site=""
+if [ "$visibilidade" = public ]; then
+  echo "A ativar o site de consulta (GitHub Pages)..."
+  if gh api "repos/$repo/pages" >/dev/null 2>&1; then
+    echo "O site (GitHub Pages) já está ativo."
+  else
+    gh api -X POST "repos/$repo/pages" -f build_type=workflow
+  fi
+  # o endereço usa o dono em minúsculas (tr: o bash 3.2 do macOS não tem ${var,,})
+  dono="$(printf '%s' "${repo%%/*}" | tr '[:upper:]' '[:lower:]')"
+  site="https://$dono.github.io/${repo#*/}/"
+  gh repo edit "$repo" --homepage "$site"
+  gh workflow run site.yml --repo "$repo"
+else
+  echo "O site de consulta fica desligado enquanto o repositório for privado (ver ADMIN.md, «Site de consulta»)."
+fi
+
 cat <<FIM
 
 Feito. Próximos passos:
@@ -121,5 +139,6 @@ Feito. Próximos passos:
   2. Quando o repositório for público: bash scripts/proteger_main.sh $repo
   3. Importe a revisão: Actions > Bot SECClasS > Run workflow > acao: importar.
   4. Combine a publicação com os responsáveis do Iscte antes de tornar público o repositório real.
-Se alguma coisa falhou a meio, corrija e volte a correr este script: o que já existe não é criado de novo.
+${site:+O site de consulta fica em $site (a primeira construção demora um ou dois minutos).
+}Se alguma coisa falhou a meio, corrija e volte a correr este script: o que já existe não é criado de novo.
 FIM

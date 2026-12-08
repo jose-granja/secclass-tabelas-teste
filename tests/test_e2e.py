@@ -12,7 +12,7 @@ from secclass.dados import Dados, Termo
 from secclass.e2e import (MOTIVO, ErroGh, Esperas, Falha, Gh, Ignorada, Resultado, Sessao, codigo_novo_livre,
                           com_limpeza, em_falta_no_changelog, escolher_pares, executar, linha_publicada,
                           lote_para_comandos, main, meses_de_publicacao, pares_adjacentes, problema_desatualizada,
-                          recusa_merge_sem_admin, restos_da_verificacao)
+                          recusa_merge_sem_admin, restos_da_verificacao, v10_site)
 from secclass.excel import gerar_csv
 from secclass.publicar import Alteracao, escrever_alteracoes
 from secclass.registo import Item, Registo, aplicar, corpo_pr
@@ -55,8 +55,9 @@ def test_dry_run_lista_verificacoes(capsys):
                  ["/rejeitar, /repor, /alterar e /atualizar", "vermelho", "sem --admin é recusado"],
                  ["segunda conta"], ["linhas adjacentes"],
                  ["Versão 2.1", "«adicionado»", "cada alteração aceite com quem a propôs"],
-                 ["fork", "a válida é convertida", "a inválida recebe a explicação em português"]]
-    assert len(numeradas) == 9
+                 ["fork", "a válida é convertida", "a inválida recebe a explicação em português"],
+                 ["Site", "depois da versão 2.1", "o bot pede a reconstrução", "serve os dados da nova versão"]]
+    assert len(numeradas) == 10
     for k, (linha, fragmentos) in enumerate(zip(numeradas, esperadas), start=1):
         assert linha.startswith(f"{k}. ") and all(f in linha for f in fragmentos), linha
 
@@ -346,3 +347,149 @@ def test_adicionado_publicado(tmp_path):
     linha = linha_publicada(texto, "Pr_20_90")
     assert linha["Titulo Uniclass"] == "Termo introduzido pelo SECCLASS em Dezembro 2026 (Test timber products)"
     assert linha_publicada(texto, "Pr_20_91") is None
+
+
+# ---- verificação 10: o site serve a versão publicada ----------------------------------------------------
+
+SITE = "https://dono.github.io/secclass-teste/"
+LIBERTADA = "2026-12-08T10:00:00Z"
+
+
+def _relogio() -> tuple[Esperas, list[float]]:
+    agora = [0.0]
+    dormidas: list[float] = []
+
+    def dormir(t):
+        dormidas.append(t)
+        agora[0] += t
+
+    return Esperas(limite=300, intervalo=10, dormir=dormir, relogio=lambda: agora[0]), dormidas
+
+
+def _gh_do_site(runs, pages=None, tag=True):
+    respostas = {
+        f"repos/{REPO}/git/ref/tags/v2.1": (lambda a: {"ref": "refs/tags/v2.1"}) if tag else
+        Resultado(1, "", "gh: Not Found (HTTP 404)"),
+        f"repos/{REPO}/pages": Resultado(1, "", "gh: Not Found (HTTP 404)") if pages is None else pages,
+        f"repos/{REPO}/releases/tags/v2.1": {"created_at": LIBERTADA},
+        f"repos/{REPO}/actions/workflows/site.yml/runs": runs,
+    }
+    return FalsoGh(respostas)
+
+
+def _dados_do_site(manifestos, termos=("a",)):
+    """Um `ler_url` falso: os manifestos por ordem (o último repete-se) e o ficheiro da versão."""
+    pedidos: list[str] = []
+    fila = list(manifestos)
+
+    def ler(url):
+        pedidos.append(url)
+        if "manifesto.json" in url:
+            return json.dumps({"atual": fila.pop(0) if len(fila) > 1 else fila[0]}).encode()
+        return json.dumps({"termos": list(termos)}).encode()
+
+    ler.pedidos = pedidos
+    return ler
+
+
+def _execucao(estado="completed", conclusao="success", criada="2026-12-08T10:00:05Z", n=7):
+    return {"id": n, "status": estado, "conclusion": conclusao, "created_at": criada,
+            "html_url": f"https://github.com/{REPO}/actions/runs/{n}"}
+
+
+def _sessao_site(falso, ler_url, esperas):
+    return Sessao(Gh(REPO, falso), "admin", "2.1", esperas, ler_url=ler_url)
+
+
+def test_v10_sem_tag_falha_com_explicacao():
+    falso = _gh_do_site({"workflow_runs": []}, tag=False)
+    s = _sessao_site(falso, _dados_do_site(["2.1"]), _sem_esperar())
+    with pytest.raises(Falha, match="a tag v2.1 não existe: esta verificação precisa da 8"):
+        v10_site(s)
+
+
+def test_v10_sem_pages_falha_com_explicacao():
+    falso = _gh_do_site({"workflow_runs": []})
+    s = _sessao_site(falso, _dados_do_site(["2.1"]), _sem_esperar())
+    with pytest.raises(Falha, match="o GitHub Pages não está ativo: corra o configurar_github.sh com «public»"):
+        v10_site(s)
+
+
+def test_v10_espera_pelo_despacho_e_pelos_dados():
+    esperas, dormidas = _relogio()
+    respostas = iter([{"workflow_runs": []},  # ainda não há execução
+                      {"workflow_runs": [_execucao("in_progress", None)]},  # a correr
+                      {"workflow_runs": [_execucao("completed", "success", "2026-12-08T09:00:00Z", 3)]},  # antiga
+                      {"workflow_runs": [_execucao("completed", "success", "2026-12-08T09:00:00Z", 3),
+                                         _execucao()]}])
+    falso = _gh_do_site(lambda a: next(respostas), pages={"html_url": SITE})
+    ler = _dados_do_site(["2.0", "2.0", "2.1"], termos=("a", "b", "c"))
+    nota = v10_site(_sessao_site(falso, ler, esperas))
+    assert "/actions/runs/7" in nota and "3 termos" in nota
+    assert len(dormidas) == 3 + 2  # 3 esperas pela execução, 2 pelo manifesto
+    manifestos = [u for u in ler.pedidos if "manifesto.json" in u]
+    assert len(manifestos) == 3 and all(re.fullmatch(re.escape(SITE) + r"dados/manifesto\.json\?t=\d+", u)
+                                         for u in manifestos)
+    assert ler.pedidos[-1].startswith(SITE + "dados/2.1.json?t=")
+
+
+def test_v10_despacho_falhado():
+    falso = _gh_do_site({"workflow_runs": [_execucao("completed", "failure")]}, pages={"html_url": SITE})
+    ler = _dados_do_site(["2.1"])
+    with pytest.raises(Falha, match=rf"https://github.com/{REPO}/actions/runs/7"):
+        v10_site(_sessao_site(falso, ler, _relogio()[0]))
+    assert ler.pedidos == []  # nem chega ao site
+
+
+def test_v10_o_site_ainda_a_falhar_tenta_de_novo():
+    from urllib.error import URLError
+    esperas, _ = _relogio()
+    falso = _gh_do_site({"workflow_runs": [_execucao()]}, pages={"html_url": SITE})
+    chamadas = []
+
+    def ler(url):
+        chamadas.append(url)
+        if len(chamadas) == 1:
+            raise URLError("ainda não")
+        if len(chamadas) == 2:
+            return b"<html>"  # um JSON estragado
+        return json.dumps({"atual": "2.1", "termos": ["x"]}).encode()
+
+    assert "1 termos" in v10_site(_sessao_site(falso, ler, esperas))
+
+
+def test_v10_resposta_cortada_a_meio_tenta_de_novo():
+    import http.client
+    esperas, dormidas = _relogio()
+    falso = _gh_do_site({"workflow_runs": [_execucao()]}, pages={"html_url": SITE})
+    chamadas = []
+
+    def ler(url):
+        chamadas.append(url)
+        if len(chamadas) == 1:
+            raise http.client.IncompleteRead(b'{"atu', 100)  # o Pages a meio de publicar
+        return json.dumps({"atual": "2.1", "termos": ["x"]}).encode()
+
+    assert "1 termos" in v10_site(_sessao_site(falso, ler, esperas))
+    assert len(chamadas) == 3 and len(dormidas) == 1  # o manifesto duas vezes, depois o ficheiro da versão
+
+
+def test_v10_endereco_do_site_sem_barra_final():
+    falso = _gh_do_site({"workflow_runs": [_execucao()]}, pages={"html_url": SITE.rstrip("/")})
+    ler = _dados_do_site(["2.1"])
+    assert "1 termos" in v10_site(_sessao_site(falso, ler, _relogio()[0]))
+    assert ler.pedidos[0].startswith(SITE + "dados/manifesto.json?t=")
+    assert ler.pedidos[-1].startswith(SITE + "dados/2.1.json?t=")
+
+
+def test_esperar_com_limite_proprio():
+    esperas, dormidas = _relogio()
+    s = Sessao(Gh(REPO, _sem_gh), "admin", "2.1", esperas)
+    with pytest.raises(Falha, match="ao fim de 10 min"):
+        s.esperar("nunca", lambda: None, limite=600)
+    assert sum(dormidas) == 600
+    assert esperas.limite == 300
+    dormidas.clear()
+    with pytest.raises(Falha, match="ao fim de 5 min"):
+        s.esperar("nunca de novo", lambda: None)
+    assert sum(dormidas) == 300

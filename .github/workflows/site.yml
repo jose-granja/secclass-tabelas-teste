@@ -1,0 +1,58 @@
+# Site de consulta do SECClasS (GitHub Pages): reconstruído em cada merge para `main` e depois de cada
+# versão (o bot despacha este workflow). Nunca publica com o repositório privado: ambos os trabalhos
+# só correm se `github.event.repository.private == false`.
+name: Site
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+  pull-requests: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  construir:
+    if: github.event.repository.private == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      # com todo o histórico e etiquetas: o site compara versões a partir das etiquetas v*
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Instalar as dependências
+        run: pip install -r requirements.txt
+
+      - name: Gerar o site
+        run: PYTHONPATH=scripts python -m secclass.site --saida _site
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  publicar:
+    needs: construir
+    if: github.event.repository.private == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.d.outputs.page_url }}
+    steps:
+      - id: d
+        uses: actions/deploy-pages@v4

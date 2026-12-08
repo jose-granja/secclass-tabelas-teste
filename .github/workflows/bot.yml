@@ -41,6 +41,7 @@ on:
     - cron: "17 * * * *"
 
 permissions:
+  actions: write  # pedir a reconstrução do site (site.yml) depois de publicar uma versão
   contents: write
   pull-requests: write
   issues: write
