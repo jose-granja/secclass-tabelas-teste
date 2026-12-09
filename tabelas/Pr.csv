@@ -1,6 +1,6 @@
 codigo,titulo_pt,titulo_en,nivel,origem,adicionado
 Pr_15,Produtos de cerâmica,Ceramic products,2,uniclass,
-Pr_15_31,Produtos de tijolo,Brick products,3,uniclass,
+Pr_15_31,Produtos em tijolo,Brick products,3,uniclass,
 Pr_15_31_04,Tijolos cerâmicos,Clay bricks,4,uniclass,
 Pr_15_31_04_02,Tijolos cerâmicos furados,Perforated clay bricks,5,uniclass,
 Pr_15_31_04_03,Tijolos cerâmicos maciços,Solid clay bricks,5,uniclass,
