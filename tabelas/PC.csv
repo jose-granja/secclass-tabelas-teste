@@ -1,1 +1,7 @@
 codigo,titulo_pt,titulo_en,nivel,origem,adicionado
+PC_10,Dimensões,Dimensions,2,uniclass,
+PC_10_10,Dimensões lineares,Linear dimensions,3,uniclass,
+PC_10_10_10,Altura (verificação),Height,4,uniclass,
+PC_10_10_20,Largura,Width,4,uniclass,
+PC_10_20,Áreas,Areas,3,uniclass,
+PC_10_20_10,Área bruta,Gross area,4,uniclass,
