@@ -81,6 +81,33 @@ Os códigos têm de um a cinco grupos de dois dígitos depois do prefixo.
 5. Depois de público, corra `scripts/proteger_main.sh <dono/repositório>`. Exige o estado **`validar`** (o nome do estado publicado pelo workflow de validação e pelo robô, **não** o nome do job, `verificar`) e uma PR para entrar na `main`. A proteção de ramos precisa de um repositório público no GitHub Free.
 6. Importe a revisão (secção acima).
 
+## Site de consulta
+
+O site (GitHub Pages) deixa consultar as tabelas de qualquer versão, pesquisar códigos, ver as diferenças entre versões, descarregar os CSV e ver as sugestões em espera (com os botões «Sugerir novo título» e «Propor subcódigo», que abrem os formulários já preenchidos).
+
+- **Quando é reconstruído:** a cada merge para `main` (workflow **Site**, `site.yml`) e depois de cada versão publicada (o robô despacha o `site.yml` quando publica a release). Também se pode correr à mão: **Actions → Site → Run workflow**.
+- **Nunca com o repositório privado:** os dois trabalhos do `site.yml` só correm se `github.event.repository.private == false`, e o `configurar_github.sh` não toca nas Pages num repositório privado. Enquanto o repositório for privado, o site não é construído nem publicado.
+- **Tirar o site do ar:** tornar privado um repositório público impede as construções novas, mas a última publicação pode continuar em linha. Para a retirar, desligue as Pages: `gh api -X DELETE repos/<dono/repositório>/pages`. Para voltar a ligar o site, use os comandos do ponto seguinte.
+- **Ligar o site depois de tornar público o repositório real** (o `configurar_github.sh <dono/repositório> public` faz isto tudo por si):
+
+  ```bash
+  gh api -X POST repos/<dono/repositório>/pages -f build_type=workflow
+  gh repo edit <dono/repositório> --homepage https://<dono em minúsculas>.github.io/<repositório>/
+  gh workflow run site.yml --repo <dono/repositório>
+  ```
+
+  O endereço do site aparece na ligação «About» do repositório.
+- **Antes de ligar as Pages:** num repositório público, o workflow **Site** falha (no trabalho `publicar`) até as Pages estarem ativas com `build_type=workflow`. É o esperado logo depois do primeiro envio, antes de o `configurar_github.sh` (ou os comandos acima) ligar as Pages; as construções seguintes publicam normalmente.
+- **Limite do GitHub:** a página lê as sugestões em espera diretamente da API do GitHub, que permite 60 pedidos por hora por endereço IP a quem não tem sessão iniciada. Se o limite for atingido (ou a API não responder), a página mostra a lista que ficou guardada na última construção do site, com a data dela.
+- **Pré-visualizar no seu computador:**
+
+  ```bash
+  PYTHONPATH=scripts .venv/bin/python -m secclass.site --saida _site
+  python -m http.server --bind 127.0.0.1 -d _site
+  ```
+
+  Depois abra `http://127.0.0.1:8000/`. O `--bind 127.0.0.1` deixa a página só no seu computador (sem ele, qualquer pessoa na mesma rede vê as tabelas). Sem `--repo` nem `GITHUB_REPOSITORY`, a página é gerada sem sugestões. A pasta `_site` não vai para o repositório (está no `.gitignore`).
+
 ## Minutos das GitHub Actions
 
 - Num repositório **privado**, o GitHub Free inclui 2000 minutos de Actions por mês, e cada execução conta pelo menos um minuto. A reconciliação de hora a hora (cerca de 720 execuções por mês) e as cerca de 500 execuções da importação da revisão (cada lote aberto, comando e Merge corre o robô) disputam esses minutos. Acompanhe o consumo em **Settings → Billing**; se os minutos acabarem, o robô para até ao mês seguinte.

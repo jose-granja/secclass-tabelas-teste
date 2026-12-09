@@ -16,6 +16,7 @@ class FalsoGitHub:
         self.permissoes: dict[str, str] = {}
         self.chamadas: list[tuple[str, tuple, dict]] = []
         self.repo = "dono/secclass"
+        self.falha_despacho: Exception | None = None  # se definida, o próximo despacho levanta-a (uma vez)
         self._proximo = 0
         self._ficheiros = 0
 
@@ -177,3 +178,10 @@ class FalsoGitHub:
     def publicar_release(self, release_id):
         self._regista("publicar_release", (release_id,), {})
         self._release(release_id)["draft"] = False
+
+    # ---- workflows ----
+    def despachar_workflow(self, ficheiro, ref="main"):
+        self._regista("despachar_workflow", (ficheiro, ref), {})
+        if self.falha_despacho is not None:
+            erro, self.falha_despacho = self.falha_despacho, None
+            raise erro

@@ -1,0 +1,108 @@
+[
+  {
+    "nome": "alteracao_do_titulo_pt",
+    "a": [["Co_20", "Complexos", "Complexes", "uniclass"]],
+    "b": [["Co_20", "Complexos de serviços", "Complexes", "uniclass"]],
+    "esperado": [["Co_20", "titulo_pt", "Complexos", "Complexos de serviços"]]
+  },
+  {
+    "nome": "en_de_vazio_para_preenchido",
+    "a": [["Co_20", "Complexos", "", "uniclass"]],
+    "b": [["Co_20", "Complexos", "Complexes", "uniclass"]],
+    "esperado": [["Co_20", "en_acrescentado", "", "Complexes"]]
+  },
+  {
+    "nome": "en_de_preenchido_para_outro_valor",
+    "a": [["Co_20", "Complexos", "Complexes", "uniclass"]],
+    "b": [["Co_20", "Complexos", "Complex buildings", "uniclass"]],
+    "esperado": [["Co_20", "titulo_en", "Complexes", "Complex buildings"]]
+  },
+  {
+    "nome": "en_de_preenchido_para_vazio",
+    "a": [["Co_20", "Complexos", "Complexes", "uniclass"]],
+    "b": [["Co_20", "Complexos", "", "uniclass"]],
+    "esperado": [["Co_20", "titulo_en", "Complexes", ""]]
+  },
+  {
+    "nome": "codigo_novo_e_codigo_removido",
+    "a": [["Co_20", "Complexos", "Complexes", "uniclass"], ["Co_30", "Antigo", "Old", "uniclass"]],
+    "b": [["Co_20", "Complexos", "Complexes", "uniclass"], ["Co_40", "Novo", "New", "secclass"]],
+    "esperado": [["Co_30", "removido", "Antigo", ""], ["Co_40", "novo", "", "Novo"]]
+  },
+  {
+    "nome": "pt_e_en_alterados_no_mesmo_codigo",
+    "a": [["Co_20", "Complexos", "Complexes", "uniclass"]],
+    "b": [["Co_20", "Complexos de serviços", "Service complexes", "uniclass"]],
+    "esperado": [
+      ["Co_20", "titulo_pt", "Complexos", "Complexos de serviços"],
+      ["Co_20", "titulo_en", "Complexes", "Service complexes"]
+    ]
+  },
+  {
+    "nome": "pt_alterado_e_en_acrescentado",
+    "a": [["Co_20", "Complexos", "", "uniclass"]],
+    "b": [["Co_20", "Complexos de serviços", "Service complexes", "uniclass"]],
+    "esperado": [
+      ["Co_20", "titulo_pt", "Complexos", "Complexos de serviços"],
+      ["Co_20", "en_acrescentado", "", "Service complexes"]
+    ]
+  },
+  {
+    "nome": "so_a_origem_mudou",
+    "a": [["Co_20", "Complexos", "Complexes", "uniclass"]],
+    "b": [["Co_20", "Complexos", "Complexes", "secclass"]],
+    "esperado": []
+  },
+  {
+    "nome": "entradas_identicas",
+    "a": [["Co_20", "Complexos", "Complexes", "uniclass"], ["Co_20_10", "Escolas", "Schools", "uniclass"]],
+    "b": [["Co_20", "Complexos", "Complexes", "uniclass"], ["Co_20_10", "Escolas", "Schools", "uniclass"]],
+    "esperado": []
+  },
+  {
+    "nome": "ambas_vazias",
+    "a": [],
+    "b": [],
+    "esperado": []
+  },
+  {
+    "nome": "ordenacao_difere_da_ordem_de_entrada",
+    "a": [
+      ["Pr_20", "Produto B", "Product B", "uniclass"],
+      ["Co_20_10", "Escolas", "Schools", "uniclass"],
+      ["Co_20", "Complexos", "Complexes", "uniclass"],
+      ["Ss_10", "Sistema", "System", "uniclass"]
+    ],
+    "b": [
+      ["Ss_10", "Sistema novo", "System", "uniclass"],
+      ["Co_20", "Complexos", "Complexes", "uniclass"],
+      ["Co_20_10", "Escolas básicas", "Primary schools", "uniclass"],
+      ["Pr_10", "Produto A", "Product A", "uniclass"]
+    ],
+    "esperado": [
+      ["Co_20_10", "titulo_pt", "Escolas", "Escolas básicas"],
+      ["Co_20_10", "titulo_en", "Schools", "Primary schools"],
+      ["Pr_10", "novo", "", "Produto A"],
+      ["Pr_20", "removido", "Produto B", ""],
+      ["Ss_10", "titulo_pt", "Sistema", "Sistema novo"]
+    ]
+  },
+  {
+    "nome": "ordenacao_de_codigos_por_texto_simples",
+    "a": [["Co_20_10", "A", "A", "uniclass"], ["Co_20", "B", "B", "uniclass"]],
+    "b": [["Co_20_10", "A2", "A", "uniclass"], ["Co_20", "B2", "B", "uniclass"]],
+    "esperado": [
+      ["Co_20", "titulo_pt", "B", "B2"],
+      ["Co_20_10", "titulo_pt", "A", "A2"]
+    ]
+  },
+  {
+    "nome": "caracteres_especiais_e_acentos",
+    "a": [["Co_20", "Salas <A> & \"B\"", "", "uniclass"]],
+    "b": [["Co_20", "Salas <A> & \"B\" #1 100%", "Rooms «A» + B", "uniclass"]],
+    "esperado": [
+      ["Co_20", "titulo_pt", "Salas <A> & \"B\"", "Salas <A> & \"B\" #1 100%"],
+      ["Co_20", "en_acrescentado", "", "Rooms «A» + B"]
+    ]
+  }
+]

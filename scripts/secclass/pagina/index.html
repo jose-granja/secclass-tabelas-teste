@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Sistema de classificação SECClasS</title>
+<link rel="preload" href="fontes/RedHatText.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="site.css">
+<script type="module" src="app.js"></script>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <div>
+      <h1>Sistema de classificação SECClasS</h1>
+      <p>Consulte as tabelas em qualquer versão, encontre um código pelo número ou pelo título e veja como mudou de versão para versão.</p>
+      <span class="sample" id="ficticio" hidden>Dados fictícios para testes: códigos e títulos inventados, não são as tabelas SECClasS.</span>
+    </div>
+    <div class="side">
+      <label class="vpick" for="versao">Versão <select id="versao"></select></label>
+      <div class="stats" id="figuras"></div>
+    </div>
+    <label class="search" for="pesquisa">
+      <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="6.5" fill="none" stroke="#132c72" stroke-width="2.4"/><path d="M13.5 13.5 18 18" stroke="#132c72" stroke-width="2.4" stroke-linecap="round"/></svg>
+      <input id="pesquisa" type="search" autocomplete="off" spellcheck="false" placeholder="Pesquisar código ou título, ex.: Pr_20_85 ou betão" aria-label="Pesquisar código ou título" aria-controls="lista">
+    </label>
+  </div>
+  <svg class="frieze" aria-hidden="true"><defs><pattern id="tile" width="30" height="30" patternUnits="userSpaceOnUse"><rect width="30" height="30" fill="#132c72"/><path d="M15 3 27 15 15 27 3 15Z" fill="none" stroke="#3d5fc4" stroke-width="1.6"/><circle cx="15" cy="15" r="3.2" fill="#f0b43a"/><path d="M0 0h6M0 0v6M30 30h-6M30 30v-6M30 0h-6M30 0v6M0 30h6M0 30v-6" stroke="#5f7fd8" stroke-width="2"/></pattern></defs><rect width="100%" height="30" fill="url(#tile)"/></svg>
+</header>
+
+<div class="wrap"><div class="notice" id="aviso" role="status" tabindex="-1">A carregar…</div></div>
+<noscript><div class="wrap"><p class="notice err">Esta página precisa de JavaScript para mostrar as tabelas.</p></div></noscript>
+
+<main class="wrap app" id="principal">
+  <section aria-label="Lista de códigos">
+    <div class="tabs" id="abas" role="group" aria-label="Tabelas"></div>
+    <p class="tname" id="nome-tabela"></p>
+    <div class="list" id="lista"><p class="empty">A carregar…</p></div>
+  </section>
+
+  <article class="card" id="cartao" aria-labelledby="cartao-titulo">
+    <div class="chead">
+      <div id="cartao-cabeca"><p class="muted">A carregar…</p></div>
+      <div class="acts"><span id="cartao-acoes"></span><span id="cartao-ligacoes"></span></div>
+    </div>
+    <div class="cbody">
+      <div id="cartao-detalhes" hidden></div>
+      <div id="cartao-subcodigos" hidden></div>
+      <div id="cartao-sugestoes" hidden></div>
+      <div id="cartao-historico" hidden></div>
+    </div>
+  </article>
+</main>
+
+<section id="sugestoes" class="band" aria-labelledby="h-sugestoes" hidden>
+  <div class="wrap">
+    <h2 id="h-sugestoes">Sugestões em aberto</h2>
+    <p class="lead">Relativas às tabelas mais recentes. São as sugestões que o robô já verificou e que esperam a decisão de um administrador; veja-as antes de sugerir, para não repetir uma que já existe.</p>
+    <div class="barra" id="sug-barra" hidden>
+      <label class="campo" for="sug-tabela">Tabela <select id="sug-tabela"></select></label>
+      <p class="muted" id="sug-resumo"></p>
+    </div>
+    <div id="sug-lista"></div>
+    <div class="more" id="sug-mais" hidden><button class="btn sm" type="button" data-sug-mais>Mostrar mais</button></div>
+  </div>
+</section>
+
+<section id="versoes" class="band" aria-labelledby="h-versoes" hidden>
+  <div class="wrap">
+    <h2 id="h-versoes">Versões</h2>
+    <p class="lead">Cada versão é uma edição fechada e citável. As sugestões aceites juntam-se na Próxima até um administrador publicar a versão seguinte.</p>
+    <div class="vgrid">
+      <ol class="vline" id="linha-versoes"></ol>
+      <div class="cmp" role="region" aria-labelledby="h-comparar">
+        <h3 id="h-comparar" tabindex="-1">Comparar versões</h3>
+        <div class="cmpsel">
+          <label for="cmp-de">De<select id="cmp-de"></select></label>
+          <label for="cmp-para">Para<select id="cmp-para"></select></label>
+          <button class="btn pri" type="button" data-comparar>Comparar</button>
+        </div>
+        <div id="cmp-estado" role="status"></div>
+        <div id="cmp-resultado" hidden>
+          <div class="figs" id="cmp-figuras"></div>
+          <div class="cmpsel">
+            <label for="cmp-tipo">Alteração<select id="cmp-tipo"></select></label>
+            <button class="btn" type="button" data-copiar-comparacao>Copiar como CSV</button>
+          </div>
+          <p class="muted" id="cmp-resumo"></p>
+          <div class="scroll"><table class="stack"><thead><tr><th scope="col">Código</th><th scope="col">Alteração</th><th scope="col">Antes</th><th scope="col">Depois</th></tr></thead><tbody id="cmp-linhas"></tbody></table></div>
+          <div class="more" id="cmp-mais" hidden><button class="btn sm" type="button" data-cmp-mais>Mostrar mais</button></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="contribuir" class="band" aria-labelledby="h-contribuir">
+  <div class="wrap">
+    <h2 id="h-contribuir">Da sugestão à versão</h2>
+    <p class="lead">Qualquer pessoa com uma conta GitHub gratuita pode sugerir. Só os administradores aceitam sugestões e publicam versões, e cada contributo aceite fica registado e é atribuído a quem o fez.</p>
+    <ol class="flow">
+      <li class="st"><i></i><h3>Propor</h3><p>No cartão de um código, «Sugerir novo título» ou «Propor subcódigo» abrem um formulário no GitHub já preenchido. Cada formulário trata de um único código.</p></li>
+      <li class="st"><i></i><h3>O robô verifica</h3><p>O robô lê o formulário e confirma as regras. Se estiver tudo certo, abre uma pull request com a alteração, que passa a aparecer em «Sugestões em aberto»; se não, explica em português qual a regra e porquê.</p></li>
+      <li class="st"><i></i><h3>Um administrador decide</h3><p>Um administrador revê e pode aceitar, rejeitar ou ajustar o título. Pode acompanhar e comentar a discussão no GitHub. O que é aceite entra na Próxima.</p></li>
+      <li class="st"><i></i><h3>Publicar versão</h3><p>As alterações aceites seguem na versão seguinte, publicada em Releases com os ficheiros oficiais. O seu contributo fica registado e é-lhe atribuído.</p></li>
+    </ol>
+    <div class="acts" id="contribuir-acoes"></div>
+  </div>
+</section>
+
+<section id="descarregar" class="band" aria-labelledby="h-descarregar" hidden>
+  <div class="wrap">
+    <h2 id="h-descarregar">Descarregar</h2>
+    <p class="lead" id="descarregar-lead"></p>
+    <div class="dl" id="descarregar-cartoes"></div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <span>Conteúdo derivado do Uniclass 2015 (NBS); publicação sujeita a acordo com o Iscte.</span>
+    <span id="fonte" hidden>Fonte: <a id="ligacao-repo" href="#">repositório no GitHub</a></span>
+    <span id="rodape-versao"></span>
+  </div>
+</footer>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+</body>
+</html>

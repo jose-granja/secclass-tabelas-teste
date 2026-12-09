@@ -193,8 +193,8 @@ FILTRO_BOT = ("(github.event_name != 'issue_comment' || (github.event.issue.pull
 
 
 def test_bot_permissoes_e_concorrencia(bot_wf):
-    assert bot_wf["permissions"] == {"contents": "write", "pull-requests": "write", "issues": "write",
-                                     "statuses": "write"}
+    assert bot_wf["permissions"] == {"actions": "write", "contents": "write", "pull-requests": "write",
+                                     "issues": "write", "statuses": "write"}
     # a concorrência é do trabalho, não do workflow: um evento filtrado pelo `if` não entra no grupo (o GitHub só
     # guarda uma execução pendente por grupo, e um comentário qualquer descartaria um evento que importava)
     assert "concurrency" not in bot_wf
@@ -415,3 +415,40 @@ def test_modulo_executavel(tmp_path):
     assert r.returncode == 0, r.stderr
     r = correr_modulo(GITHUB_TOKEN=None)
     assert r.returncode == 1 and "GITHUB_TOKEN" in r.stderr.splitlines()[0], r.stderr
+
+
+# ---- o site (GitHub Pages) -----------------------------------------------------------
+
+def test_site_gatilhos_permissoes_e_concorrencia():
+    wf = carregar("site.yml")
+    assert wf["name"] == "Site"
+    assert set(wf[True]) == {"push", "workflow_dispatch"}
+    assert wf[True]["push"] == {"branches": ["main"]}
+    assert wf["permissions"] == {"contents": "read", "pages": "write", "id-token": "write",
+                                 "pull-requests": "read"}
+    assert wf["concurrency"] == {"group": "pages", "cancel-in-progress": True}
+    assert set(wf["jobs"]) == {"construir", "publicar"}
+    assert wf["jobs"]["publicar"]["needs"] == "construir"
+    assert wf["jobs"]["publicar"]["environment"]["name"] == "github-pages"
+    assert any(p.get("uses") == "actions/deploy-pages@v4" for p in wf["jobs"]["publicar"]["steps"])
+    assert any(p.get("uses") == "actions/upload-pages-artifact@v3" and p["with"]["path"] == "_site"
+               for p in wf["jobs"]["construir"]["steps"])
+
+
+def test_site_nunca_publica_repositorio_privado():
+    wf = carregar("site.yml")
+    for nome, job in wf["jobs"].items():
+        assert job["if"] == "github.event.repository.private == false", nome
+
+
+def test_site_checkout_com_historia_e_etiquetas():
+    wf = carregar("site.yml")
+    [co] = checkouts(wf)
+    assert co["with"]["fetch-depth"] == 0
+    assert any("python -m secclass.site" in r and "PYTHONPATH=scripts" in r for r in corridas(wf))
+    [gerar] = [p for p in passos(wf) if "secclass.site" in p.get("run", "")]
+    assert gerar["env"]["GITHUB_TOKEN"] == "${{ github.token }}"
+
+
+def test_bot_pode_despachar_workflows():
+    assert carregar("bot.yml")["permissions"]["actions"] == "write"

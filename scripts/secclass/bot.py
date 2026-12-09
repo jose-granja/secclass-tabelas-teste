@@ -802,6 +802,7 @@ def lancar_se_necessario(ctx: Contexto, pasta: Path = Path("dist")) -> None:
       do commit etiquetado e da etiqueta anterior) e só então é publicada. Uma execução interrompida é retomada
       na seguinte: a etiqueta já existe e a release está em rascunho ou não existe. As releases publicadas nunca
       são alteradas (as da v1.0 e da v2.0 têm só o ficheiro original).
+    - Depois de publicada, pede a reconstrução do site (`site.yml`); se o pedido falhar, só avisa.
     """
     gh, git = ctx.gh, ctx.git
     git.buscar()
@@ -841,6 +842,10 @@ def lancar_se_necessario(ctx: Contexto, pasta: Path = Path("dist")) -> None:
         release = gh.criar_rascunho_release(tag, f"SECClasS {versao}", corpo_release(d, versao, alts))
     _enviar_em_falta(gh, release, ficheiros)
     gh.publicar_release(release["id"])
+    try:
+        gh.despachar_workflow("site.yml")  # o site mostra a versão nova; se falhar, o `push` seguinte reconstrói-o
+    except Exception as e:  # a release é o que importa
+        print(f"Aviso: não foi possível pedir a reconstrução do site: {e}")
 
 
 # ---- revisão da v2.0: importação e fila de lotes ------------------------------------------
