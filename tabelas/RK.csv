@@ -1,1 +1,4 @@
 codigo,titulo_pt,titulo_en,nivel,origem,adicionado
+RK_10,Perigos,Hazards,2,uniclass,
+RK_10_10,Perigos de queda,Fall hazards,3,uniclass,
+RK_10_10_10,Queda em altura,Fall from height,4,uniclass,
